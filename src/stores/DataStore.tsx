@@ -44,7 +44,17 @@ import { intervalLabel, intervalLabelIn, leadLabel, leadLabelIn } from '@/lib/da
 import { seedText, t } from '@/i18n';
 import { useSettings } from './SettingsStore';
 import { createId, nowISO } from '@/lib/id';
-import { anchorDayOf, completeCycle, effectiveStatus, settleAutoCharges, undoLastCycle } from '@/lib/reminders';
+import {
+  anchorDayOf,
+  completeWithPayment,
+  effectiveStatus,
+  settleAutoCharges,
+  skipCycle,
+  snoozeTo,
+  undoLastCycle,
+  withStatus,
+  type PaymentInput,
+} from '@/lib/reminders';
 
 export interface DataState {
   reminders: Reminder[];
@@ -163,12 +173,8 @@ export type ProviderDraft = Omit<Provider, Managed>;
 export type TemplateDraft = Omit<Template, Managed | 'order'>;
 export type PersonDraft = Omit<Person, Managed | 'order'>;
 
-export interface PaymentInput {
-  amount?: number;
-  paidOn?: string;
-  /** Also make `amount` the new expected amount for future cycles. */
-  updateExpected?: boolean;
-}
+// Shared with the backend's reminder actions (the notch completes through them).
+export type { PaymentInput };
 
 export interface DataStore extends DataState {
   loading: boolean;
@@ -469,10 +475,7 @@ export function DataStoreProvider({ children, collections: injected }: { childre
   const completeReminder = useCallback(
     (id: string, opts: PaymentInput = {}) =>
       attempt(() => {
-        const r = findReminder(id);
-        const next = completeCycle(r, createId('h'), nowISO(), { amount: opts.amount, paidOn: opts.paidOn });
-        const expected = opts.updateExpected && opts.amount != null ? { amount: opts.amount } : {};
-        return put('reminders', { ...next, ...expected });
+        return put('reminders', completeWithPayment(findReminder(id), createId('h'), nowISO(), opts));
       }),
     [put],
   );
@@ -482,7 +485,7 @@ export function DataStoreProvider({ children, collections: injected }: { childre
       attempt(() => {
         const r = findReminder(id);
         if (!r.repeat) throw new Error(t('Only repeating reminders can skip a cycle.'));
-        return put('reminders', completeCycle(r, createId('h'), nowISO(), { skipped: true }));
+        return put('reminders', skipCycle(r, createId('h'), nowISO()));
       }),
     [put],
   );
@@ -505,14 +508,14 @@ export function DataStoreProvider({ children, collections: injected }: { childre
   const snoozeReminder = useCallback(
     (id: string, untilIso: string) =>
       attempt(() =>
-        put('reminders', { ...findReminder(id), status: 'snoozed', snoozedUntil: untilIso, updatedAt: nowISO() }),
+        put('reminders', snoozeTo(findReminder(id), untilIso, nowISO())),
       ),
     [put],
   );
 
   const setReminderStatus = useCallback(
     (id: string, status: 'active' | 'paused') =>
-      attempt(() => put('reminders', { ...findReminder(id), status, snoozedUntil: undefined, updatedAt: nowISO() })),
+      attempt(() => put('reminders', withStatus(findReminder(id), status, nowISO()))),
     [put],
   );
 

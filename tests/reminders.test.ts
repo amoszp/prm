@@ -3,6 +3,7 @@ import type { Reminder } from '../src/types';
 import {
   badgeCount,
   completeCycle,
+  completeWithPayment,
   costSummary,
   effectiveStatus,
   filterReminders,
@@ -13,9 +14,12 @@ import {
   noticeDeadline,
   priceChange,
   settleAutoCharges,
+  skipCycle,
+  snoozeTo,
   upcomingCharges,
   undoLastCycle,
   urgency,
+  withStatus,
 } from '../src/lib/reminders';
 import { categoryTotals, forecast, occurrences, priceChanges } from '../src/lib/money';
 
@@ -279,5 +283,29 @@ describe('for whom', () => {
     expect(filterReminders(list, { ...q, person: 'me' }, NOW).map((r) => r.id)).toEqual(['mine']);
     expect(filterReminders(list, { ...q, person: 'per_mum' }, NOW).map((r) => r.id)).toEqual(['mum']);
     expect(filterReminders(list, q, NOW)).toHaveLength(3);
+  });
+});
+
+describe('one-step actions shared with the server', () => {
+  const at = '2026-10-06T12:00:00.000Z';
+  it('completes with the amount paid, and only updates the expected amount when asked', () => {
+    const r = rem('p', '2026-10-06', { amount: 18 });
+    const kept = completeWithPayment(r, 'h1', at, { amount: 21, paidOn: '2026-10-05' });
+    expect(kept.history[0]).toMatchObject({ amount: 21, paidOn: '2026-10-05' });
+    expect(kept.amount).toBe(18);
+    expect(kept.dueDate).toBe('2026-11-06');
+    expect(completeWithPayment(r, 'h2', at, { amount: 21, updateExpected: true }).amount).toBe(21);
+    expect(completeWithPayment(r, 'h3', at).history[0].amount).toBe(18);
+  });
+
+  it('skips only repeating reminders', () => {
+    expect(skipCycle(rem('s', '2026-10-06'), 'h', at).history[0].skipped).toBe(true);
+    expect(() => skipCycle(rem('o', '2026-10-06', { repeat: undefined }), 'h', at)).toThrow();
+  });
+
+  it('snoozes and sets status, clearing any snooze', () => {
+    const z = snoozeTo(rem('z', '2026-10-06'), '2026-10-07T09:00:00.000Z', at);
+    expect(z).toMatchObject({ status: 'snoozed', snoozedUntil: '2026-10-07T09:00:00.000Z' });
+    expect(withStatus(z, 'paused', at)).toMatchObject({ status: 'paused', snoozedUntil: undefined });
   });
 });

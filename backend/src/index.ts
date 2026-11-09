@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { requireUser, type User } from './auth';
 import { claimLegacyRecords, legacyRecordCount } from './db';
 import { router } from './router';
+import { actionsRouter } from './actions';
 import { sessionRouter } from './sessionRoutes';
 import { importBackup, importDevice } from './importRoute';
 import { startScheduler } from './scheduler';
@@ -31,6 +32,7 @@ app.use('/api', requireUser(claimLegacy));
 app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
 app.post('/api/import', importBackup);
 app.post('/api/import-device', importDevice);
+app.use('/api', actionsRouter);
 app.use('/api', router);
 // Anything else under /api is a genuine 404, not a frontend route.
 app.use('/api', (_req, res) => res.status(404).json({ error: 'not found' }));

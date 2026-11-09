@@ -164,6 +164,35 @@ export function completeCycle(r: Reminder, historyId: string, nowIso: string, op
   };
 }
 
+/** What the person entered when marking a cycle done (the payment sheet). */
+export interface PaymentInput {
+  amount?: number;
+  paidOn?: string;
+  /** Also make `amount` the new expected amount for future cycles. */
+  updateExpected?: boolean;
+}
+
+/** Mark done with what was actually paid: the app's "Mark done" sheet. */
+export function completeWithPayment(r: Reminder, historyId: string, nowIso: string, p: PaymentInput = {}): Reminder {
+  const next = completeCycle(r, historyId, nowIso, { amount: p.amount, paidOn: p.paidOn });
+  return p.updateExpected && p.amount != null ? { ...next, amount: p.amount } : next;
+}
+
+/** "Skip this time": only repeating reminders can skip a cycle. */
+export function skipCycle(r: Reminder, historyId: string, nowIso: string): Reminder {
+  if (!r.repeat) throw new Error('Only repeating reminders can skip a cycle.');
+  return completeCycle(r, historyId, nowIso, { skipped: true });
+}
+
+export function snoozeTo(r: Reminder, untilIso: string, nowIso: string): Reminder {
+  return { ...r, status: 'snoozed', snoozedUntil: untilIso, updatedAt: nowIso };
+}
+
+/** Pause, resume, or cancel a snooze (back to active). */
+export function withStatus(r: Reminder, status: 'active' | 'paused', nowIso: string): Reminder {
+  return { ...r, status, snoozedUntil: undefined, updatedAt: nowIso };
+}
+
 /**
  * Auto-charged reminders settle themselves: once the due date is in the past
  * each missed cycle is logged and the reminder moves on (one-offs become
