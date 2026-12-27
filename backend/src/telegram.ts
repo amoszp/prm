@@ -14,6 +14,11 @@ export interface CallbackQuery {
   message?: { message_id: number; date: number; text?: string; chat: { id: number } };
 }
 
+export interface TextMessage {
+  text?: string;
+  chat: { id: number };
+}
+
 async function call(method: string, payload: object): Promise<any> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) return null;
@@ -51,16 +56,22 @@ export async function answerCallback(id: string, text?: string): Promise<void> {
   await call('answerCallbackQuery', { callback_query_id: id, ...(text ? { text } : {}) });
 }
 
-// Long-polls for button taps. PRM is the only reader of its bot's updates, so
+// Long-polls for button taps and commands. PRM is the only reader of its bot's updates, so
 // getUpdates is enough and no public webhook is needed.
-export function startTelegramPolling(onCallback: (q: CallbackQuery) => Promise<void>): void {
+export function startTelegramPolling(
+  onCallback: (q: CallbackQuery) => Promise<void>,
+  onMessage: (m: TextMessage) => Promise<void>,
+  commands: { command: string; description: string }[],
+): void {
   if (!process.env.TELEGRAM_BOT_TOKEN) return;
   let offset = 0;
+  // The bot's menu, so the commands can be tapped instead of typed.
+  call('setMyCommands', { commands }).catch(() => {});
   const loop = async () => {
     for (;;) {
       try {
-        const updates = (await call('getUpdates', { offset, timeout: 50, allowed_updates: ['callback_query'] })) as
-          | { update_id: number; callback_query?: CallbackQuery }[]
+        const updates = (await call('getUpdates', { offset, timeout: 50, allowed_updates: ['callback_query', 'message'] })) as
+          | { update_id: number; callback_query?: CallbackQuery; message?: TextMessage }[]
           | null;
         if (!updates) {
           await new Promise((r) => setTimeout(r, 10_000));
@@ -68,6 +79,7 @@ export function startTelegramPolling(onCallback: (q: CallbackQuery) => Promise<v
         }
         for (const u of updates) {
           offset = u.update_id + 1;
+          if (u.message) await onMessage(u.message).catch((err) => console.error('[telegram] command failed:', err));
           if (!u.callback_query) continue;
           try {
             await onCallback(u.callback_query);
@@ -83,5 +95,5 @@ export function startTelegramPolling(onCallback: (q: CallbackQuery) => Promise<v
     }
   };
   void loop();
-  console.log('[telegram] listening for button taps');
+  console.log('[telegram] listening for button taps and commands');
 }

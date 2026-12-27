@@ -1,5 +1,5 @@
 // Storage contract. The app only talks to `Collection<T>`, never to IndexedDB
-// directly, so phase 2 can swap in an HTTP adapter (Chiquitojaco API) without
+// directly, so phase 2 can swap in an HTTP adapter (server API) without
 // touching stores or pages.
 
 export interface Entity {

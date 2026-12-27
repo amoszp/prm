@@ -5,6 +5,7 @@ import { requireUser, type User } from './auth';
 import { claimLegacyRecords, legacyRecordCount } from './db';
 import { router } from './router';
 import { actionsRouter } from './actions';
+import { pushRouter } from './pushRoutes';
 import { sessionRouter } from './sessionRoutes';
 import { importBackup, importDevice } from './importRoute';
 import { startScheduler } from './scheduler';
@@ -32,6 +33,7 @@ app.use('/api', requireUser(claimLegacy));
 app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
 app.post('/api/import', importBackup);
 app.post('/api/import-device', importDevice);
+app.use('/api', pushRouter);
 app.use('/api', actionsRouter);
 app.use('/api', router);
 // Anything else under /api is a genuine 404, not a frontend route.
@@ -51,6 +53,11 @@ app.get('*', (_req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(join(FRONTEND_DIR, 'index.html'));
 });
+
+if (!process.env.ACCOUNTS_URL) {
+  console.error('[prm] set ACCOUNTS_URL in backend/.env');
+  process.exit(1);
+}
 
 app.listen(PORT, () => {
   console.log(`[prm] listening on port ${PORT}`);

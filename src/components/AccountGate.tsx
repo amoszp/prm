@@ -7,6 +7,7 @@ import { BrandMark } from './BrandMark';
 import { Button, Field, Input, LoadingPage } from './ui';
 import { useSettings } from '@/stores/SettingsStore';
 import { apiRequest, ApiError, importDeviceDataOnce, SIGNED_OUT_EVENT, type AccountUser } from '@/lib/server';
+import { forgetPush } from '@/lib/push';
 import { t } from '@/i18n';
 
 const AccountContext = createContext<{ user: AccountUser; signOut: () => void } | null>(null);
@@ -43,6 +44,7 @@ export function AccountGate({ children }: { children: (user: AccountUser) => Rea
   }, []);
 
   const signOut = useCallback(async () => {
+    await forgetPush().catch(() => {});
     try {
       await apiRequest('POST', '/auth/logout');
     } catch {

@@ -18,6 +18,7 @@ import {
   listUserIds,
   markAlertSent,
   markExtraAlertSent,
+  push,
   putRecord,
   wasAlertSent,
 } from './db';
@@ -28,7 +29,9 @@ import {
   startTelegramPolling,
   type CallbackQuery,
   type InlineButton,
+  type TextMessage,
 } from './telegram';
+import { asNotice, channelCommand, runChannelCommand } from './push';
 import { completeCycle, isOpen, nextAlert, settleAutoCharges } from '../../src/lib/reminders';
 import { daysFromToday } from '../../src/lib/dates';
 import type { Reminder } from '../../src/types';
@@ -121,6 +124,34 @@ export async function handleTap(q: CallbackQuery): Promise<void> {
   await editTelegramMessage(msg.chat.id, msg.message_id, `${original}\n\n🔁 I'll remind you tomorrow at ${hhmm(fireAt)}`);
   return answerCallback(q.id, `Tomorrow at ${hhmm(fireAt)}`);
 }
+
+export const COMMANDS = [
+  { command: 'iphone', description: 'Get alerts as iPhone notifications' },
+  { command: 'telegram', description: 'Get alerts here in Telegram' },
+];
+
+/** /iphone and /telegram, only from a chat that already gets someone's alerts. */
+export async function handleMessage(m: TextMessage): Promise<void> {
+  const wanted = channelCommand(m.text);
+  if (!wanted) return;
+  const chat = String(m.chat.id);
+  for (const userId of listUserIds()) {
+    if ((await chatFor(userId)) !== chat) continue;
+    return sendTelegramMessage(await runChannelCommand(push, userId, wanted, 'PRM'), chat);
+  }
+}
+
+/**
+ * To the iPhone when that is the user's choice. Telegram otherwise, and also
+ * when no device took it: an alert is never lost to a notification that failed.
+ */
+async function sentToIphone(userId: number, reminderId: string, text: string): Promise<boolean> {
+  if (push.channel(userId) !== 'iphone') return false;
+  const user = await getUserDetails(userId);
+  if (!user || user.disabled) return false;
+  return push.send(userId, { ...asNotice(text), tag: reminderId, url: `/reminders/${encodeURIComponent(reminderId)}` });
+}
+
 // Bounded by the number of alerts a single reminder can carry (due-date
 // alerts + notice-period alerts); a reminder realistically never exceeds
 // this. Purely a safety net against a pathological/corrupt record.
@@ -167,12 +198,13 @@ export function shouldNag(r: Reminder, now: Date): boolean {
   return now >= today9am;
 }
 
-async function runAlertSweep(userId: number): Promise<void> {
+export async function runAlertSweep(userId: number): Promise<void> {
   const now = new Date();
   const reminders = listRecords<Reminder>(userId, 'reminders');
   // Looked up once something is due; an account without a chat skips its alerts.
   let chat: string | null | undefined;
-  const send = async (text: string, buttons?: InlineButton[]): Promise<boolean> => {
+  const send = async (r: Reminder, text: string, buttons?: InlineButton[]): Promise<boolean> => {
+    if (await sentToIphone(userId, r.id, text)) return true;
     if (chat === undefined) chat = await chatFor(userId);
     if (!chat) {
       console.warn(`[scheduler] no Telegram chat for user ${userId}, alert skipped`);
@@ -188,14 +220,14 @@ async function runAlertSweep(userId: number): Promise<void> {
     for (const moment of collectDueAlerts(r, now)) {
       const key = moment.toISOString();
       if (wasAlertSent(r.id, key)) continue;
-      await send(buildDueMessage(r), buttonsFor(r, dueButtons));
+      await send(r, buildDueMessage(r), buttonsFor(r, dueButtons));
       markAlertSent(r.id, key);
     }
 
     if (shouldNag(r, now)) {
       const key = nagKey(now);
       if (!wasAlertSent(r.id, key)) {
-        await send(buildNagMessage(r, now), buttonsFor(r, nagButtons));
+        await send(r, buildNagMessage(r, now), buttonsFor(r, nagButtons));
         markAlertSent(r.id, key);
       }
     }
@@ -205,7 +237,7 @@ async function runAlertSweep(userId: number): Promise<void> {
   for (const extra of dueExtraAlerts(userId, now.toISOString())) {
     const r = byId.get(extra.reminderId);
     // Done or deleted since the tap: nothing left to remind about.
-    if (r && isOpen(r, now)) await send(buildDueMessage(r), buttonsFor(r, dueButtons));
+    if (r && isOpen(r, now)) await send(r, buildDueMessage(r), buttonsFor(r, dueButtons));
     markExtraAlertSent(userId, extra.reminderId, extra.fireAt);
   }
 }
@@ -221,7 +253,11 @@ async function runSettlement(userId: number): Promise<void> {
 }
 
 export function startScheduler(): void {
+  // One round at a time: a slow delivery must not let the next one send the same alerts again.
+  let running = false;
   const tick = async () => {
+    if (running) return;
+    running = true;
     for (const userId of listUserIds()) {
       try {
         await runSettlement(userId);
@@ -232,9 +268,10 @@ export function startScheduler(): void {
         else console.error(`[scheduler] tick failed for user ${userId}:`, err);
       }
     }
+    running = false;
   };
   void tick();
   setInterval(tick, POLL_SECONDS * 1000);
   console.log(`[scheduler] polling every ${POLL_SECONDS}s`);
-  startTelegramPolling((q) => handleTap(q));
+  startTelegramPolling(handleTap, handleMessage, COMMANDS);
 }

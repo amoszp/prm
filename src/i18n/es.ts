@@ -662,8 +662,8 @@ export const ES: Record<string, string> = {
   'Alerts are working on this device.': 'Los avisos funcionan en este dispositivo.',
   'Test sent': 'Prueba enviada',
   'Send test': 'Enviar prueba',
-  'Phase 1 keeps everything on this device, so alerts can only fire while the app is open. Phase 2 moves your data to Chiquitojaco and sends alerts through Telegram, even with your phone locked.':
-    'La fase 1 lo guarda todo en este dispositivo, así que los avisos solo saltan con la app abierta. La fase 2 lleva tus datos a Chiquitojaco y envía los avisos por Telegram, incluso con el móvil bloqueado.',
+  'Phase 1 keeps everything on this device, so alerts can only fire while the app is open. Phase 2 moves your data to your server and sends alerts through Telegram, even with your phone locked.':
+    'La fase 1 lo guarda todo en este dispositivo, así que los avisos solo saltan con la app abierta. La fase 2 lleva tus datos a tu servidor y envía los avisos por Telegram, incluso con el móvil bloqueado.',
   Calendar: 'Calendario',
   'Add to your calendar': 'Añadir a tu calendario',
   'Exports every open reminder, with its alerts, as an .ics file. Open it on your iPhone and the alerts fire from Calendar even when the app is closed.':
@@ -720,12 +720,18 @@ export const ES: Record<string, string> = {
   "One moment…": "Un momento…",
   "I already have an account": "Ya tengo cuenta",
   "No account? Create one": "¿Sin cuenta? Crea una",
-  "Your reminders are kept on your server, which sends each alert through Telegram, even with your phone locked or the app closed.": "Tus recordatorios se guardan en tu servidor, que envía cada aviso por Telegram, aunque el móvil esté bloqueado o la app cerrada.",
   "Everything, as one JSON file.": "Todo, en un único archivo JSON.",
   "Replaces what’s in your account with the file’s contents.": "Sustituye lo que hay en tu cuenta por el contenido del archivo.",
   "Account": "Cuenta",
   "Signed in as {name}": "Sesión iniciada como {name}",
   "Your data is on your server and the same on every device you sign in on. Attachments stay on the device where you added them.": "Tus datos están en tu servidor y son los mismos en cada dispositivo donde inicies sesión. Los adjuntos se quedan en el dispositivo donde los añadiste.",
   "Sign out": "Cerrar sesión",
-  "Saved on your server. Alerts arrive through Telegram.": "Guardado en tu servidor. Los avisos llegan por Telegram.",
+  "Your reminders are kept on your server, which sends each alert even with your phone locked. If an iPhone notification can’t be delivered, it goes to Telegram. You can also switch by sending /iphone or /telegram to the bot.": "Tus recordatorios se guardan en tu servidor, que envía cada aviso aunque el móvil esté bloqueado. Si una notificación del iPhone no se puede entregar, llega por Telegram. También puedes cambiarlo enviando /iphone o /telegram al bot.",
+  "Saved on your server. Alerts arrive even with the app closed.": "Guardado en tu servidor. Los avisos llegan aunque la app esté cerrada.",
+  "iPhone notifications": "Notificaciones del iPhone",
+  "Open the app from its Home Screen icon to use them.": "Abre la app desde su icono en la pantalla de inicio para usarlas.",
+  "Blocked in your iPhone settings.": "Bloqueadas en los ajustes del iPhone.",
+  "On. Alerts arrive on this iPhone, even with the app closed.": "Activadas. Los avisos llegan a este iPhone aunque la app esté cerrada.",
+  "Off. Alerts arrive through Telegram.": "Desactivadas. Los avisos llegan por Telegram.",
+  "Could not change where alerts arrive": "No se pudo cambiar dónde llegan los avisos",
 };

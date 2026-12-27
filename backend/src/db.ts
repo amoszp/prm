@@ -7,6 +7,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { createPush } from './push';
 import type { StoreName } from './types';
 
 const DB_PATH = process.env.DB_PATH ?? './data/prm.db';
@@ -65,6 +66,9 @@ db.exec(`
     PRIMARY KEY (user_id, reminder_id, fire_at)
   );
 `);
+
+// iPhone notifications: devices, this server's key and each user's choice.
+export const push = createPush(db);
 
 interface RecordRow {
   data: string;

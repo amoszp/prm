@@ -11,6 +11,7 @@ charges, utilities, taxes, ITV, home maintenance — and anything else you add.
 | 1 | Installable PWA, all data in the browser (IndexedDB), local notifications while the app is open | Done — still what a build without a server runs |
 | 2 | Self-hosted API (Express + SQLite) replacing IndexedDB, one account per person | Done — the Docker image runs it |
 | 2 | Scheduler that sends due alerts through a Telegram bot (works with the phone locked, no App Store) | Done — each account's alerts go to its own chat |
+| 2 | iPhone notifications sent by the server, with the app closed | Done — each account chooses iPhone or Telegram |
 
 ## Accounts and the server (Docker image)
 
@@ -26,6 +27,11 @@ backend in the same container instead of IndexedDB:
   scheduler sends each account's alerts to the Telegram chat set for that
   account in the accounts service (`TELEGRAM_CHAT_ID` is used for
   `LEGACY_OWNER_USERNAME`).
+- Alerts can arrive as iPhone notifications instead (iOS 16.4+, app opened from
+  its Home Screen icon): Settings, or `/iphone` and `/telegram` in the bot's chat.
+  One that can't be delivered goes to Telegram. The server's key is created on
+  first use and kept in the database; `PUSH_CONTACT` (optional) is the contact
+  given to the notification services.
 - The first time anyone signs in on a device that already used PRM on-device,
   that device's data is sent to the server in the JSON backup format
   (`POST /api/import-device`) and lands only in an account that is still empty.
@@ -37,7 +43,8 @@ backend in the same container instead of IndexedDB:
 - The app reads from the server, so it needs a connection; reopening it shows
   changes made on other devices.
 
-Server settings go in `backend/.env` (see `backend/.env.example`). Backend
+Server settings go in `backend/.env` (see `backend/.env.example`); the port the
+app opens on goes in `PORT`, in `.env` next to `docker-compose.yml`. Backend
 tests: `cd backend && npm test`.
 
 ## Everything is editable (full CRUD)

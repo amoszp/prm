@@ -11,6 +11,7 @@ import { useToast } from './Toast';
 import { Button, Segmented } from './ui';
 import { m, t } from '@/i18n';
 import { SERVER_MODE } from '@/lib/server';
+import { pushState } from '@/lib/push';
 
 const NAV = [
   { to: '/', label: m('Overview'), icon: LayoutGrid, end: true },
@@ -38,6 +39,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   useAlertScheduler(reminders, settings.notificationsEnabled, (title, body, id) =>
     toast(`${title} — ${body}`, { action: { label: t('View'), onClick: () => navigate(`/reminders/${id}`) } }),
   );
+
+  // Tapping a notification while the app is open goes to that reminder.
+  useEffect(() => {
+    if (!SERVER_MODE || !('serviceWorker' in navigator)) return;
+    void pushState().catch(() => {}); // the bot may have switched it since last time
+    const open = (e: MessageEvent) => {
+      if (typeof e.data?.open === 'string' && e.data.open.startsWith('/')) navigate(e.data.open);
+    };
+    navigator.serviceWorker.addEventListener('message', open);
+    return () => navigator.serviceWorker.removeEventListener('message', open);
+  }, [navigate]);
 
   return (
     <div className="shell">
@@ -80,7 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ]}
           />
           <p className="phase-note">
-            <Bell size={12} style={{ verticalAlign: '-1px' }} /> {SERVER_MODE ? t('Saved on your server. Alerts arrive through Telegram.') : t('Stored on this device. Server sync & Telegram alerts come in phase 2.')}
+            <Bell size={12} style={{ verticalAlign: '-1px' }} /> {SERVER_MODE ? t('Saved on your server. Alerts arrive even with the app closed.') : t('Stored on this device. Server sync & Telegram alerts come in phase 2.')}
           </p>
         </div>
       </aside>

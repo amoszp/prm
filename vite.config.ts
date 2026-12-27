@@ -35,6 +35,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/push-sw.js?v=1'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Bump cache limit for hashed assets so large app chunks stay precached.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

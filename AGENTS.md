@@ -6,7 +6,7 @@ Read this first. Persistent project rules; see README.md for features.
 
 A reminder app for dated obligations (bills, renewals, expiries,
 subscriptions). **Phase 1** is an on-device PWA (IndexedDB, local
-notifications). **Phase 2** adds a backend on Chiquitojaco and Telegram
+notifications). **Phase 2** adds a self-hosted backend, Telegram and iPhone
 delivery — design every change so that swap stays cheap.
 
 ## Stack

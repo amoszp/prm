@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 // Client for the shared accounts service, reached over a private Docker network.
-const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "http://accounts:4600";
+const ACCOUNTS_URL = process.env.ACCOUNTS_URL ?? "";
 const SERVICE_TOKEN = process.env.ACCOUNTS_SERVICE_TOKEN ?? "";
 const APP_NAME = "prm";
 

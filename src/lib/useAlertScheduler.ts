@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import type { Reminder } from '@/types';
 import { alertMessage, dueAlerts, loadFired, saveFired, showNotification } from './notifications';
+import { pushActive } from './push';
 
 export function useAlertScheduler(
   reminders: Reminder[],
@@ -21,7 +22,8 @@ export function useAlertScheduler(
       if (due.length === 0) return;
       for (const a of due) {
         const body = alertMessage(a.reminder, new Date(), a.notice);
-        void showNotification(a.reminder.title, body, `prm-${a.reminder.id}${a.notice ? '-notice' : ''}`);
+        // The server already notifies this device: only the in-app message here.
+        if (!pushActive()) void showNotification(a.reminder.title, body, `prm-${a.reminder.id}${a.notice ? '-notice' : ''}`);
         latest.current.onAlert(a.reminder.title, body, a.reminder.id);
         a.keys.forEach((k) => fired.add(k));
       }

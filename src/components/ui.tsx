@@ -105,13 +105,24 @@ export function TextArea({ className = '', ...rest }: TextareaHTMLAttributes<HTM
   return <textarea className={`textarea ${className}`} {...rest} />;
 }
 
-export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <span className="switch">
       <input
         type="checkbox"
         role="switch"
         checked={checked}
+        disabled={disabled}
         aria-label={label}
         onChange={(e) => onChange(e.target.checked)}
       />

@@ -26,6 +26,7 @@ import { backupFileName, downloadJson, parseBackup } from '@/data/backup';
 import { CURRENCIES } from '@/lib/currencies';
 import { formatDateTime } from '@/lib/dates';
 import { badgeSupported, notificationsSupported, showNotification } from '@/lib/notifications';
+import { pushSupported, usePush } from '@/lib/push';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PageHeader } from '@/components/PageHeader';
 import { useToast } from '@/components/Toast';
@@ -85,6 +86,14 @@ export function SettingsPage() {
   const [pendingImport, setPendingImport] = useState<BackupFile | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const permission = notificationsSupported() ? Notification.permission : 'unsupported';
+
+  const push = usePush();
+  const togglePush = async (on: boolean) => {
+    const result = await push.set(on);
+    // On and off need no message: the line under the switch says it.
+    if (result === 'blocked') toast(t('Notifications are blocked for this site in your browser settings.'), { tone: 'error' });
+    else if (result === 'failed') toast(t('Could not change where alerts arrive'), { tone: 'error' });
+  };
 
   const toggleNotifications = async (on: boolean) => {
     if (!on) return updateSettings({ notificationsEnabled: false });
@@ -163,6 +172,27 @@ export function SettingsPage() {
       </Group>
 
       <Group title={t('Alerts')}>
+        {SERVER_MODE ? (
+          <Row
+            label={t('iPhone notifications')}
+            desc={
+              !pushSupported()
+                ? t('Open the app from its Home Screen icon to use them.')
+                : permission === 'denied'
+                  ? t('Blocked in your iPhone settings.')
+                  : push.on
+                    ? t('On. Alerts arrive on this iPhone, even with the app closed.')
+                    : t('Off. Alerts arrive through Telegram.')
+            }
+          >
+            <Switch
+              label={t('iPhone notifications')}
+              checked={push.on && permission !== 'denied'}
+              disabled={!push.ready || !pushSupported() || permission === 'denied'}
+              onChange={(v) => void togglePush(v)}
+            />
+          </Row>
+        ) : null}
         <Row
           label={t('Device notifications')}
           desc={
@@ -203,9 +233,9 @@ export function SettingsPage() {
             <Info size={16} />
             <span>
               {SERVER_MODE
-                ? t('Your reminders are kept on your server, which sends each alert through Telegram, even with your phone locked or the app closed.')
+                ? t('Your reminders are kept on your server, which sends each alert even with your phone locked. If an iPhone notification can’t be delivered, it goes to Telegram. You can also switch by sending /iphone or /telegram to the bot.')
                 : t(
-                    'Phase 1 keeps everything on this device, so alerts can only fire while the app is open. Phase 2 moves your data to Chiquitojaco and sends alerts through Telegram, even with your phone locked.',
+                    'Phase 1 keeps everything on this device, so alerts can only fire while the app is open. Phase 2 moves your data to your server and sends alerts through Telegram, even with your phone locked.',
                   )}
             </span>
           </div>
