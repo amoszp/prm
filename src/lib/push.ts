@@ -2,8 +2,9 @@
 // (server mode only). The switch says where alerts go: this device, or
 // Telegram. /iphone and /telegram in the bot do the same.
 
-import { useCallback, useEffect, useState } from 'react';
-import { apiRequest, SERVER_MODE } from './server';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '@/i18n';
+import { apiRequest, ApiError, failureText, SERVER_MODE } from './server';
 
 interface PushState {
   key: string;
@@ -65,6 +66,7 @@ export type PushResult = 'on' | 'off' | 'blocked' | 'failed';
 export function usePush() {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
+  const why = useRef('');
 
   const refresh = useCallback(() => pushState().then(setState, () => setState(null)), []);
   useEffect(() => {
@@ -72,6 +74,7 @@ export function usePush() {
   }, [refresh]);
 
   const set = async (on: boolean): Promise<PushResult> => {
+    why.current = '';
     if (!state) return 'failed';
     // First of all: iOS only asks for permission straight after a tap.
     if (on && (await Notification.requestPermission()) !== 'granted') return 'blocked';
@@ -89,7 +92,8 @@ export function usePush() {
       remember(next.on);
       setState(next);
       return next.on ? 'on' : 'off';
-    } catch {
+    } catch (err) {
+      why.current = err instanceof ApiError ? failureText(err.status, true) : t('Not saved: this device did not allow it.');
       await refresh();
       return 'failed';
     } finally {
@@ -97,5 +101,5 @@ export function usePush() {
     }
   };
 
-  return { ready: state !== null && !busy, on: state?.on ?? false, set };
+  return { ready: state !== null && !busy, on: state?.on ?? false, set, why };
 }

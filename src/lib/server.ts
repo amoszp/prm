@@ -5,6 +5,7 @@
 import { idbCollection } from '@/data/indexeddb';
 import type { Entity, StoreName } from '@/data/collection';
 import type { BackupFile } from '@/types';
+import { t } from '@/i18n';
 import { nowISO } from './id';
 
 export const SERVER_MODE = import.meta.env.VITE_STORAGE_MODE === 'http';
@@ -17,6 +18,28 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+/**
+ * Why a request failed, in words (status 0 = no answer at all). `saving` is
+ * for changes, which are not kept anywhere when they fail.
+ */
+export function failureText(status: number, saving: boolean): string {
+  const unreachable = status === 0 || (status >= 502 && status <= 504);
+  if (status === 401) return t('Your session has ended. Sign in again.');
+  if (status === 0 && !navigator.onLine) {
+    return saving
+      ? t('Not saved: there’s no internet connection. Try again when it’s back.')
+      : t('There’s no internet connection. Your reminders are still saved on the server. Try again when it’s back.');
+  }
+  if (unreachable) {
+    return saving
+      ? t('Not saved: the server isn’t responding. Wait a moment and try again.')
+      : t('The server isn’t responding. Your reminders are still saved there. Wait a moment and try again.');
+  }
+  return saving
+    ? t('Not saved: the server returned an error ({status}). Try again.', { status })
+    : t('The server returned an error ({status}). Wait a moment and try again.', { status });
 }
 
 export async function apiRequest<R>(method: string, path: string, body?: unknown): Promise<R> {

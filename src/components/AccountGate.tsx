@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type FormE
 import { BrandMark } from './BrandMark';
 import { Button, Field, Input, LoadingPage } from './ui';
 import { useSettings } from '@/stores/SettingsStore';
-import { apiRequest, ApiError, importDeviceDataOnce, SIGNED_OUT_EVENT, type AccountUser } from '@/lib/server';
+import { apiRequest, ApiError, failureText, importDeviceDataOnce, SIGNED_OUT_EVENT, type AccountUser } from '@/lib/server';
 import { forgetPush } from '@/lib/push';
 import { t } from '@/i18n';
 
@@ -112,7 +112,9 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
               ? t('Too many attempts. Wait a few minutes.')
               : signup && status === 400
                 ? t('Check the username: lowercase letters, numbers, dot, dash or underscore.')
-                : t('Wrong username or password.'),
+                : status >= 500
+                  ? failureText(status, false)
+                  : t('Wrong username or password.'),
       );
       setBusy(false);
     }

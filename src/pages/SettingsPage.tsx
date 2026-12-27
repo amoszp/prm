@@ -92,7 +92,7 @@ export function SettingsPage() {
     const result = await push.set(on);
     // On and off need no message: the line under the switch says it.
     if (result === 'blocked') toast(t('Notifications are blocked for this site in your browser settings.'), { tone: 'error' });
-    else if (result === 'failed') toast(t('Could not change where alerts arrive'), { tone: 'error' });
+    else if (result === 'failed') toast(push.why.current || t('Could not change where alerts arrive'), { tone: 'error' });
   };
 
   const toggleNotifications = async (on: boolean) => {

@@ -324,7 +324,20 @@ export const ES: Record<string, string> = {
   'Pick a different type to move providers into.': 'Elige otro tipo al que mover los proveedores.',
   'Target type not found.': 'No se encontró el tipo de destino.',
   'That provider no longer exists.': 'Ese proveedor ya no existe.',
-  'Server request failed ({status}).': 'La solicitud al servidor falló ({status}).',
+  'Your session has ended. Sign in again.': 'Tu sesión ha terminado. Vuelve a entrar.',
+  'There’s no internet connection. Your reminders are still saved on the server. Try again when it’s back.':
+    'No hay conexión a internet. Tus recordatorios siguen guardados en el servidor. Vuelve a intentarlo cuando la tengas.',
+  'The server isn’t responding. Your reminders are still saved there. Wait a moment and try again.':
+    'El servidor no responde. Tus recordatorios siguen guardados allí. Espera un momento y vuelve a intentarlo.',
+  'The server returned an error ({status}). Wait a moment and try again.':
+    'El servidor ha dado un error ({status}). Espera un momento y vuelve a intentarlo.',
+  'Not saved: there’s no internet connection. Try again when it’s back.':
+    'No se ha guardado: no hay conexión a internet. Vuelve a intentarlo cuando la tengas.',
+  'Not saved: the server isn’t responding. Wait a moment and try again.':
+    'No se ha guardado: el servidor no responde. Espera un momento y vuelve a intentarlo.',
+  'Not saved: the server returned an error ({status}). Try again.':
+    'No se ha guardado: el servidor ha dado un error ({status}). Vuelve a intentarlo.',
+  'Not saved: this device did not allow it.': 'No se ha guardado: este dispositivo no lo ha permitido.',
   'Unknown store "{store}".': 'Almacén desconocido: "{store}".',
 
   // ---- Alert options ------------------------------------------------------------------------
